@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>视频+PPT+讨论+测验多页签测试</title>
+<div id="coursetree">
+  <div class="posCatalog_select posCatalog_active">
+    <span class="posCatalog_name" title="2.1 武当武术的起源与发展">2.1 武当武术的起源与发展</span>
+  </div>
+  <div class="posCatalog_select">
+    <span class="posCatalog_name" title="2.2 武当武术的核心思想与哲学内涵">2.2 武当武术的核心思想与哲学内涵</span>
+  </div>
+</div>
+<div class="tabtags">
+  <span id="dct1" class="prev_white active" onclick="switchTab(1)">1 视频讲解</span>
+  <span id="dct2" class="prev_white" onclick="switchTab(2)">2 PPT</span>
+  <span id="dct3" class="prev_white" onclick="switchTab(3)">3 讨论</span>
+  <span id="dct4" class="prev_white" onclick="switchTab(4)">4 测试题</span>
+  <span id="dct5" class="prev_white" onclick="switchTab(5)">5 简化版测试题</span>
+</div>
+<div id="tab-content"></div>
+
+<script>
+window.nextClicks = 0;
+window.visitedTabs = [];
+window.switchTab = function (n) {
+    window.visitedTabs.push(n);
+    document.querySelectorAll('.tabtags span').forEach(function (s, i) {
+        if (i + 1 === n) s.classList.add('active');
+        else s.classList.remove('active');
+    });
+    var c = document.getElementById('tab-content');
+    c.innerHTML = '';
+    if (n === 1) {
+        var ct = document.createElement('div');
+        ct.className = 'ans-attach-ct';
+        ct.setAttribute('data-jobid', 'v21');
+        var icon = document.createElement('span');
+        icon.className = 'ans-job-icon';
+        icon.setAttribute('title', '任务点未完成');
+        ct.appendChild(icon);
+        var v = document.createElement('video');
+        v.__mockPaused = true;
+        v.__mockEnded = false;
+        v.__mockTime = 0;
+        v.__mockDur = 60;
+        Object.defineProperty(v, 'paused', { get: function () { return v.__mockPaused; } });
+        Object.defineProperty(v, 'ended', { get: function () { return v.__mockEnded; } });
+        Object.defineProperty(v, 'currentTime', { get: function () { return v.__mockTime; } });
+        Object.defineProperty(v, 'duration', { get: function () { return v.__mockDur; } });
+        v.play = function () { v.__mockPaused = false; return Promise.resolve(); };
+        v.pause = function () { v.__mockPaused = true; };
+        ct.appendChild(v);
+        c.appendChild(ct);
+        window.v21 = { ct: ct, v: v, icon: icon };
+    } else if (n === 2) {
+        // 模拟真实 2 PPT：只有内嵌 PPT 预览区，页面底部无「下一节」按钮
+        c.innerHTML = '<div style="height:600px">第一讲 武当武术的起源与发展 PPT 课件</div>';
+    } else if (n === 3) {
+        c.innerHTML = '<div class="discussion">课程讨论区</div>';
+    } else {
+        c.innerHTML = '<div class="TiMu">测试题 <input type="radio" name="q"> A</div>';
+    }
+};
+document.querySelectorAll('#coursetree .posCatalog_select').forEach(function (node, idx) {
+    node.onclick = function () {
+        if (idx === 1) window.nextClicks++;
+    };
+});
+switchTab(1);
+</script>

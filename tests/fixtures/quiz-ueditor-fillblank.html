@@ -1,0 +1,151 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>章节测验 - 新版 UEditor 填空题与多选题</title>
+<div class="mark_table">
+  <div class="whiteDiv">
+    <h2>武当武术的起源与发展（单元测试）</h2>
+    <div>题量：6 满分：100.0</div>
+
+    <div class="mark_item">
+      <h2 class="type_tit">一、填空题（共4题）</h2>
+
+      <div class="questionLi">
+        <h3 class="mark_name">1【填空题】武当武术尊_____为祖师，开创了武当内家拳法。</h3>
+        <div class="stem_answer">
+          <div class="Answer">
+            <span>第1空：</span>
+            <div class="divText">
+              <textarea id="answerEditor1" name="answer1" style="display:none"></textarea>
+              <div id="edui1" class="edui-editor edui-default" style="width:600px;height:60px">
+                <iframe id="ueditor_0" style="width:100%;height:40px"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questionLi">
+        <h3 class="mark_name">2【填空题】其中_____代是武当武术发展的黄金时代。</h3>
+        <div class="stem_answer">
+          <div class="Answer">
+            <span>第1空：</span>
+            <div class="divText">
+              <textarea id="answerEditor2" name="answer2" style="display:none"></textarea>
+              <div id="edui2" class="edui-editor edui-default" style="width:600px;height:60px">
+                <iframe id="ueditor_1" style="width:100%;height:40px"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questionLi">
+        <h3 class="mark_name">3【填空题】1982年武当山成立_____，开启了武当武术当代系统整理的进程。</h3>
+        <div class="stem_answer">
+          <div class="Answer">
+            <span>第1空：</span>
+            <div class="divText">
+              <textarea id="answerEditor3" name="answer3" style="display:none"></textarea>
+              <div id="edui3" class="edui-editor edui-default" style="width:600px;height:60px">
+                <iframe id="ueditor_2" style="width:100%;height:40px"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questionLi">
+        <h3 class="mark_name">4【填空题】武当武术于_____年被列入第一批国家级非物质文化遗产名录；2020年_____列入人类非物质文化遗产代表作名录。</h3>
+        <div class="stem_answer">
+          <div class="Answer">
+            <div>
+              <span>第1空：</span>
+              <div class="divText">
+                <textarea id="answerEditor4_1" name="answer4_1" style="display:none"></textarea>
+                <div id="edui4" class="edui-editor edui-default" style="width:600px;height:60px">
+                  <iframe id="ueditor_3" style="width:100%;height:40px"></iframe>
+                </div>
+              </div>
+            </div>
+            <div>
+              <span>第2空：</span>
+              <div class="divText">
+                <textarea id="answerEditor4_2" name="answer4_2" style="display:none"></textarea>
+                <div id="edui5" class="edui-editor edui-default" style="width:600px;height:60px">
+                  <iframe id="ueditor_4" style="width:100%;height:40px"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mark_item">
+      <h2 class="type_tit">二、多选题（共2题）</h2>
+
+      <div class="questionLi">
+        <h3 class="mark_name">5【多选题】下列关于张三丰与武当内家拳的说法，正确的有？</h3>
+        <div class="stem_answer">
+          <div class="clearfix answerBg" onclick="toggleChoice(this)"><span class="num_option fl">A</span><div class="answer_p">是明代道教武术代表人物</div></div>
+          <div class="clearfix answerBg" onclick="toggleChoice(this)"><span class="num_option fl">B</span><div class="answer_p">以柔克刚、后发制人</div></div>
+          <div class="clearfix answerBg" onclick="toggleChoice(this)"><span class="num_option fl">C</span><div class="answer_p">融合道家经典</div></div>
+        </div>
+      </div>
+
+      <div class="questionLi">
+        <h3 class="mark_name">6【多选题】武当武术包含哪些代表内容？</h3>
+        <div class="stem_answer">
+          <div class="clearfix answerBg" onclick="toggleChoice(this)"><span class="num_option fl">A</span><div class="answer_p">太极拳</div></div>
+          <div class="clearfix answerBg" onclick="toggleChoice(this)"><span class="num_option fl">B</span><div class="answer_p">形意拳</div></div>
+          <div class="clearfix answerBg" onclick="toggleChoice(this)"><span class="num_option fl">C</span><div class="answer_p">八卦掌</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.ueCalls = {};
+var pairs = [
+    ['answerEditor1', 'ueditor_0'],
+    ['answerEditor2', 'ueditor_1'],
+    ['answerEditor3', 'ueditor_2'],
+    ['answerEditor4_1', 'ueditor_3'],
+    ['answerEditor4_2', 'ueditor_4']
+];
+pairs.forEach(function (p) {
+    var fr = document.getElementById(p[1]);
+    var doc = fr.contentDocument;
+    doc.open();
+    doc.write('<!doctype html><body contenteditable="true"></body>');
+    doc.close();
+});
+window.UE = {
+    getEditor: function (id) {
+        var pair = pairs.find(function (p) { return p[0] === id; });
+        var ta = document.getElementById(id);
+        var fr = pair ? document.getElementById(pair[1]) : null;
+        return {
+            setContent: function (html) {
+                window.ueCalls[id] = (window.ueCalls[id] || 0) + 1;
+                if (ta) ta.value = html;
+                if (fr && fr.contentDocument && fr.contentDocument.body) {
+                    fr.contentDocument.body.innerHTML = html;
+                }
+            },
+            getContentTxt: function () {
+                return fr && fr.contentDocument && fr.contentDocument.body ? fr.contentDocument.body.innerText : '';
+            },
+            getContent: function () {
+                return ta ? ta.value : '';
+            },
+            fireEvent: function () {}
+        };
+    }
+};
+window.toggleChoice = function (el) {
+    var span = el.querySelector('.num_option');
+    if (span) span.classList.toggle('check_answer');
+};
+</script>

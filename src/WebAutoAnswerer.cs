@@ -1035,14 +1035,202 @@ namespace XuexitongDesktop
                     return items;
                 }
 
+                function isEditableIframe(el){
+                    if(!el || el.tagName!=='IFRAME' || !isVisible(el)) return false;
+                    if(/^ueditor/i.test(el.id||'')) return true;
+                    try{
+                        var doc=el.contentDocument;
+                        if(doc && doc.body && (doc.body.getAttribute('contenteditable')==='true' || doc.body.isContentEditable || doc.designMode==='on')) return true;
+                    }catch(e){}
+                    return false;
+                }
+
+                function resolveEditorContext(el){
+                    var ctx={el:el, editorId:'', iframe:null, textarea:null};
+                    if(!el) return ctx;
+                    if(el.tagName==='IFRAME'){
+                        ctx.iframe=el;
+                    } else if(el.querySelector){
+                        ctx.iframe=el.querySelector('iframe[id^=""ueditor""], iframe');
+                    }
+                    if(el.tagName==='TEXTAREA'){
+                        ctx.textarea=el;
+                        if(el.id) ctx.editorId=el.id;
+                    } else {
+                        var scope=el.closest ? (el.closest('.divText, .stem_answer, .Answer, .answer-box, .blank-item, .edui-default, td, li') || el.parentElement) : el.parentElement;
+                        if(scope){
+                            var tas=Array.from(scope.querySelectorAll('textarea'));
+                            if(tas.length===1){
+                                ctx.textarea=tas[0];
+                                if(tas[0].id) ctx.editorId=tas[0].id;
+                            } else if(tas.length>1 && el.parentElement){
+                                var nearTa=el.parentElement.querySelector('textarea');
+                                if(nearTa){
+                                    ctx.textarea=nearTa;
+                                    if(nearTa.id) ctx.editorId=nearTa.id;
+                                }
+                            }
+                        }
+                        if(!ctx.editorId && el.getAttribute){
+                            var dataId=el.getAttribute('data-editor-id') || el.getAttribute('data-id');
+                            if(dataId) ctx.editorId=dataId;
+                        }
+                        if(!ctx.editorId && el.id && /^edui\d+$/i.test(el.id) && el.parentElement){
+                            var sibTa=el.parentElement.querySelector('textarea[id]');
+                            if(sibTa) ctx.editorId=sibTa.id;
+                        }
+                    }
+                    return ctx;
+                }
+
+                function escapeHtmlSimple(s){
+                    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                }
+
+                function writeBlankOrEditorValue(el, text){
+                    if(!el) return;
+                    var val=String(text||'');
+                    var ctx=resolveEditorContext(el);
+                    var doc=el.ownerDocument;
+                    var win=doc?doc.defaultView:null;
+                    var usedUe=false;
+                    if(ctx.editorId && win && win.UE && typeof win.UE.getEditor==='function'){
+                        try{
+                            var ue=win.UE.getEditor(ctx.editorId);
+                            if(ue && typeof ue.setContent==='function'){
+                                ue.setContent('<p>'+escapeHtmlSimple(val)+'</p>');
+                                if(typeof ue.fireEvent==='function'){
+                                    try{ue.fireEvent('contentChange');}catch(e2){}
+                                }
+                                usedUe=true;
+                            }
+                        }catch(e){}
+                    }
+                    if(ctx.iframe){
+                        try{
+                            var idoc=ctx.iframe.contentDocument;
+                            if(idoc && idoc.body){
+                                idoc.body.innerHTML='<p>'+escapeHtmlSimple(val)+'</p>';
+                                idoc.body.dispatchEvent(new Event('input',{bubbles:true}));
+                                idoc.body.dispatchEvent(new Event('keyup',{bubbles:true}));
+                                idoc.body.dispatchEvent(new Event('blur',{bubbles:true}));
+                            }
+                        }catch(e){}
+                    }
+                    if(el.tagName==='INPUT' || el.tagName==='TEXTAREA'){
+                        el.value=val;
+                        el.dispatchEvent(new Event('input',{bubbles:true}));
+                        el.dispatchEvent(new Event('change',{bubbles:true}));
+                        el.dispatchEvent(new Event('blur',{bubbles:true}));
+                    } else if(el.getAttribute && (el.getAttribute('contenteditable')==='true' || el.classList.contains('ananas-editor-answer') || el.classList.contains('ueditor-editor'))){
+                        el.innerHTML='<p>'+escapeHtmlSimple(val)+'</p>';
+                        el.setAttribute('data-editor-value', val);
+                        el.dispatchEvent(new Event('input',{bubbles:true}));
+                        el.dispatchEvent(new Event('change',{bubbles:true}));
+                        el.dispatchEvent(new Event('blur',{bubbles:true}));
+                    }
+                    if(ctx.textarea && ctx.textarea!==el){
+                        try{
+                            if(!usedUe || !clean(ctx.textarea.value)){
+                                ctx.textarea.value=val;
+                            }
+                            ctx.textarea.dispatchEvent(new Event('input',{bubbles:true}));
+                            ctx.textarea.dispatchEvent(new Event('change',{bubbles:true}));
+                        }catch(e){}
+                    }
+                }
+
+                function readBlankOrEditorValue(el){
+                    if(!el) return '';
+                    var ctx=resolveEditorContext(el);
+                    var doc=el.ownerDocument;
+                    var win=doc?doc.defaultView:null;
+                    if(ctx.editorId && win && win.UE && typeof win.UE.getEditor==='function'){
+                        try{
+                            var ue=win.UE.getEditor(ctx.editorId);
+                            if(ue && typeof ue.getContentTxt==='function'){
+                                var ueTxt=clean(ue.getContentTxt());
+                                if(ueTxt) return ueTxt;
+                            }
+                            if(ue && typeof ue.getContent==='function'){
+                                var ueHtml=clean(String(ue.getContent()||'').replace(/<[^>]+>/g,' '));
+                                if(ueHtml) return ueHtml;
+                            }
+                        }catch(e){}
+                    }
+                    if(ctx.iframe){
+                        try{
+                            var idoc=ctx.iframe.contentDocument;
+                            if(idoc && idoc.body){
+                                var ifTxt=clean(idoc.body.innerText||idoc.body.textContent);
+                                if(ifTxt) return ifTxt;
+                            }
+                        }catch(e){}
+                    }
+                    if(el.tagName==='INPUT' || el.tagName==='TEXTAREA'){
+                        return clean(el.value);
+                    }
+                    var ownTxt=clean(el.innerText||el.textContent);
+                    if(ownTxt) return ownTxt;
+                    if(ctx.textarea){
+                        return clean(String(ctx.textarea.value||'').replace(/<[^>]+>/g,' '));
+                    }
+                    return '';
+                }
+
                 function findBlankInputs(card){
-                    var list=Array.from(card.querySelectorAll('input.blank-input, input[name^=""blank""], textarea[name^=""blank""], input[name^=""answer""]:not([type=""hidden""]):not([type=""radio""]):not([type=""checkbox""]), textarea[name^=""answer""], .ananas-editor-answer, input[type=""text""]')).filter(isVisible);
-                    return list;
+                    var result=[];
+                    var seen=[];
+                    function addUnique(node){
+                        if(!node || seen.indexOf(node)>=0) return;
+                        for(var i=0;i<seen.length;i++){
+                            if(seen[i].contains && seen[i].contains(node)) return;
+                            if(node.contains && node.contains(seen[i])) return;
+                        }
+                        seen.push(node);
+                        result.push(node);
+                    }
+                    var candidates=Array.from(card.querySelectorAll(
+                        '.edui-editor, .edui-default, iframe, .ananas-editor-answer, .ueditor-editor, [contenteditable=""true""], ' +
+                        'input.blank-input, input[name^=""blank""], textarea[name^=""blank""], ' +
+                        'input[name^=""answer""]:not([type=""hidden""]):not([type=""radio""]):not([type=""checkbox""]), ' +
+                        'textarea[name^=""answer""], input[type=""text""], input:not([type]), textarea'
+                    ));
+                    for(var i=0;i<candidates.length;i++){
+                        var el=candidates[i];
+                        if(el.closest && el.closest('.edui-editor') && !el.classList.contains('edui-editor')) continue;
+                        if(el.classList.contains('edui-editor')){
+                            if(isVisible(el)) addUnique(el);
+                        } else if(el.classList.contains('edui-default')){
+                            if(isVisible(el) && el.querySelector('iframe, [contenteditable=""true""]')) addUnique(el);
+                        } else if(el.tagName==='IFRAME'){
+                            if(isEditableIframe(el)) addUnique(el);
+                        } else if(el.tagName==='INPUT'){
+                            var itype=(el.getAttribute('type')||'text').toLowerCase();
+                            if(itype!=='text' && itype!=='search' && itype!=='') continue;
+                            if(el.readOnly || el.disabled) continue;
+                            if(isVisible(el)) addUnique(el);
+                        } else if(el.tagName==='TEXTAREA'){
+                            if(el.readOnly || el.disabled) continue;
+                            if(isVisible(el)) addUnique(el);
+                        } else {
+                            if(isVisible(el)) addUnique(el);
+                        }
+                    }
+                    // 兜底：若页面仅存在被 UEditor 隐藏的 answerEditor textarea（无可见容器），直接采集这些 textarea
+                    if(result.length===0){
+                        var hiddenTas=Array.from(card.querySelectorAll('textarea[id^=""answer""], textarea[name^=""answer""], textarea[id^=""editor""], textarea.editor'));
+                        for(var j=0;j<hiddenTas.length;j++){
+                            if(!hiddenTas[j].disabled) addUnique(hiddenTas[j]);
+                        }
+                    }
+                    return result;
                 }
 
                 function findShortAnswerEditors(card){
-                    var list=Array.from(card.querySelectorAll('textarea, .ananas-editor-answer, [contenteditable=""true""], .ueditor-editor')).filter(isVisible);
-                    return list;
+                    var list=findBlankInputs(card);
+                    if(list.length>0) return list;
+                    return Array.from(card.querySelectorAll('textarea, .ananas-editor-answer, [contenteditable=""true""], .ueditor-editor')).filter(isVisible);
                 }
 
                 function isQuestionMarkerTextNode(node){
@@ -1466,6 +1654,9 @@ namespace XuexitongDesktop
                             stem = rawText;
                         }
                     }
+                    if(qType==='fill_blank' && !stemEl){
+                        stem = stem.replace(/\s*第\s*\d+\s*空[\s\S]*$/, '');
+                    }
                     stem=stem
                         .replace(/^\d+\s*(?=[\[【(（]\s*(?:单选题|多选题|判断题|填空题|简答题|论述题|名词解释))/, '')
                         .replace(/^(?:\d+[\.\、\)）]\s*)?(?:[\[【(（]\s*(?:单选题|多选题|判断题|填空题|简答题|论述题|名词解释)\s*[\]】)）]\s*)?(?:\d+[\.\、\)）]\s*)?/, '')
@@ -1643,16 +1834,7 @@ namespace XuexitongDesktop
                     var inputs=findBlankInputs(container);
                     if(inputs.length<blanks.length) return '填空输入框数量不足';
                     for(var b=0;b<blanks.length;b++){
-                        var el=inputs[b];
-                        if(el.tagName==='INPUT'||el.tagName==='TEXTAREA'){
-                            el.value=blanks[b];
-                            el.dispatchEvent(new Event('input',{bubbles:true}));
-                            el.dispatchEvent(new Event('change',{bubbles:true}));
-                            el.dispatchEvent(new Event('blur',{bubbles:true}));
-                        } else {
-                            el.textContent=blanks[b];
-                            el.dispatchEvent(new Event('input',{bubbles:true}));
-                        }
+                        writeBlankOrEditorValue(inputs[b], blanks[b]);
                     }
                     return 'ok';
                 }
@@ -1662,18 +1844,8 @@ namespace XuexitongDesktop
                     var editors=findShortAnswerEditors(container);
                     if(editors.length===0) return '未找到简答题编辑器';
                     var ed=editors[0];
-                    if(ed.tagName==='TEXTAREA'||ed.tagName==='INPUT'){
-                        ed.value=answerText;
-                        ed.dispatchEvent(new Event('input',{bubbles:true}));
-                        ed.dispatchEvent(new Event('change',{bubbles:true}));
-                        ed.dispatchEvent(new Event('blur',{bubbles:true}));
-                    } else {
-                        ed.innerHTML='<p>'+answerText+'</p>';
-                        ed.setAttribute('data-editor-value', answerText);
-                        ed.dispatchEvent(new Event('input',{bubbles:true}));
-                        ed.dispatchEvent(new Event('change',{bubbles:true}));
-                    }
-                    // 若窗口挂载了 UEditor 实例则同步调用 setContent
+                    writeBlankOrEditorValue(ed, answerText);
+                    // 兼容未绑定 textarea id 的全局 editors 数组
                     try{
                         var win=container.ownerDocument.defaultView;
                         if(win && win.editors && win.editors.length>0){
@@ -1721,11 +1893,7 @@ namespace XuexitongDesktop
                 if(qType==='fill_blank'){
                     var blankInputs=findBlankInputs(container);
                     blankInputs.forEach(function(el){
-                        if(el.tagName==='INPUT'||el.tagName==='TEXTAREA'){
-                            blanks.push(clean(el.value));
-                        } else {
-                            blanks.push(clean(el.innerText||el.textContent));
-                        }
+                        blanks.push(readBlankOrEditorValue(el));
                     });
                 }
 
@@ -1734,12 +1902,7 @@ namespace XuexitongDesktop
                 if(qType==='short_answer'){
                     var editors=findShortAnswerEditors(container);
                     if(editors.length>0){
-                        var ed=editors[0];
-                        if(ed.tagName==='TEXTAREA'||ed.tagName==='INPUT'){
-                            shortText=clean(ed.value);
-                        } else {
-                            shortText=clean(ed.innerText||ed.textContent);
-                        }
+                        shortText=readBlankOrEditorValue(editors[0]);
                     }
                 }
 

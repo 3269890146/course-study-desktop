@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>同章多页签测试</title>
+<div id="coursetree">
+  <div class="posCatalog_select posCatalog_active">
+    <span class="posCatalog_name" title="1.2 多页签测试章节">1.2 多页签测试章节</span>
+  </div>
+  <div class="posCatalog_select">
+    <span class="posCatalog_name" title="2.1 下一章节">2.1 下一章节</span>
+  </div>
+</div>
+<div class="tabtags">
+  <span id="dct1" class="prev_white active" onclick="switchTab(1)">1 PPT及视频资料</span>
+  <span id="dct2" class="prev_white" onclick="switchTab(2)">2 （简化版）</span>
+  <span id="dct3" class="prev_white" onclick="switchTab(3)">3 测试题</span>
+</div>
+<div id="tab-content"></div>
+<button id="prevNextFocusNext" onclick="window.nextClicks++">下一节</button>
+
+<script>
+window.nextClicks = 0;
+window.visitedTabs = [];
+window.tab1Done = false;
+window.tab2Done = false;
+function createMockVideo(container, vidKey, doneFlag) {
+    var ct = document.createElement('div');
+    ct.className = 'ans-attach-ct' + (doneFlag ? ' ans-job-finished' : '');
+    ct.setAttribute('data-jobid', vidKey);
+    var icon = document.createElement('span');
+    icon.className = 'ans-job-icon';
+    icon.setAttribute('title', doneFlag ? '任务点已完成' : '任务点未完成');
+    ct.appendChild(icon);
+    var v = document.createElement('video');
+    v.id = vidKey;
+    v.__mockPaused = !doneFlag;
+    v.__mockEnded = doneFlag;
+    v.__mockTime = doneFlag ? 60 : 0;
+    v.__mockDur = 60;
+    Object.defineProperty(v, 'paused', { get: function () { return v.__mockPaused; } });
+    Object.defineProperty(v, 'ended', { get: function () { return v.__mockEnded; } });
+    Object.defineProperty(v, 'currentTime', { get: function () { return v.__mockTime; } });
+    Object.defineProperty(v, 'duration', { get: function () { return v.__mockDur; } });
+    v.play = function () { v.__mockPaused = false; return Promise.resolve(); };
+    v.pause = function () { v.__mockPaused = true; };
+    ct.appendChild(v);
+    container.appendChild(ct);
+    window[vidKey] = { ct: ct, v: v, icon: icon };
+}
+window.markDone = function (vidKey) {
+    var item = window[vidKey];
+    if (!item) return;
+    item.v.__mockEnded = true;
+    item.v.__mockTime = 60;
+    item.v.__mockPaused = true;
+    item.ct.classList.add('ans-job-finished');
+    item.icon.setAttribute('title', '任务点已完成');
+};
+window.switchTab = function (n) {
+    window.visitedTabs.push(n);
+    document.querySelectorAll('.tabtags span').forEach(function (s, i) {
+        if (i + 1 === n) s.classList.add('active');
+        else s.classList.remove('active');
+    });
+    var c = document.getElementById('tab-content');
+    c.innerHTML = '';
+    if (n === 1) {
+        createMockVideo(c, 't1v1', false);
+        createMockVideo(c, 't1v2', false);
+    } else if (n === 2) {
+        createMockVideo(c, 't2v1', false);
+    } else if (n === 3) {
+        c.innerHTML = '<div class="TiMu">随堂测试题 <input type="radio" name="q1"> A</div>';
+    }
+};
+document.querySelectorAll('#coursetree .posCatalog_select').forEach(function (node, idx) {
+    node.onclick = function () {
+        if (idx === 1) window.nextClicks++;
+    };
+});
+switchTab(1);
+</script>

@@ -215,8 +215,47 @@ namespace XuexitongDesktop
             pause.ToolTipText = "暂停当前视频并暂停自动切章巡检";
             pause.Click += async delegate { await targetPlayer.PauseAsync(); };
 
+            var speedLabel = new ToolStripLabel("倍速：");
+            var speedCombo = new ToolStripComboBox();
+            speedCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+            speedCombo.Width = 82;
+            speedCombo.Items.AddRange(new object[] { "2x", "1.5x", "1x(稳妥)" });
+            speedCombo.SelectedIndex = 0;
+            speedCombo.ToolTipText = "设置视频默认播放倍速（遇到标明不可加速的视频时自动降回 1x 原速防风控）";
+            speedCombo.SelectedIndexChanged += async delegate
+            {
+                double rate = 2.0;
+                if (speedCombo.SelectedIndex == 1) rate = 1.5;
+                else if (speedCombo.SelectedIndex == 2) rate = 1.0;
+                targetPlayer.TargetPlaybackRate = rate;
+                if (targetBrowser.CoreWebView2 != null)
+                {
+                    try
+                    {
+                        await targetBrowser.ExecuteScriptAsync("window.__csdTargetRate=" + rate.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";");
+                    }
+                    catch (Exception) { }
+                }
+                targetStatus.Text = String.Format("已切换播放倍速为 {0}（防风控原速视频自动保持 1x）。", speedCombo.SelectedItem);
+            };
+
+            var pauseOnQuizBtn = new ToolStripButton("遇测验停下");
+            pauseOnQuizBtn.CheckOnClick = true;
+            pauseOnQuizBtn.Checked = false;
+            pauseOnQuizBtn.ToolTipText = "默认关闭＝遇到讨论和测试题自动跳过继续往后看视频（适合挂机）；勾选开启＝遇到测验或讨论停下等你手动处理";
+            pauseOnQuizBtn.CheckedChanged += delegate
+            {
+                targetPlayer.PauseOnQuizTab = pauseOnQuizBtn.Checked;
+                targetStatus.Text = pauseOnQuizBtn.Checked
+                    ? "已开启「遇测验停下」：遇到测验或讨论页将停下等你手动处理。"
+                    : "已开启「通宵挂机模式」：遇到讨论和测试题自动跳过继续往后看视频。";
+            };
+
             toolbar.Items.Add(play);
             toolbar.Items.Add(pause);
+            toolbar.Items.Add(speedLabel);
+            toolbar.Items.Add(speedCombo);
+            toolbar.Items.Add(pauseOnQuizBtn);
             toolbar.Items.Add(new ToolStripSeparator());
 
             var startAutoAnswer = new ToolStripButton("开始答题");

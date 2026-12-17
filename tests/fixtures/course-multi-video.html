@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>同页多视频串行测试</title>
+<div id="coursetree">
+  <div class="posCatalog_select posCatalog_active">
+    <span class="posCatalog_name" title="1.2 体育运动中常见运动损伤">1.2 体育运动中常见运动损伤</span>
+  </div>
+  <div class="posCatalog_select">
+    <span class="posCatalog_name" title="2.1 武当武术的起源">2.1 武当武术的起源</span>
+  </div>
+</div>
+<div class="tabtags">
+  <span id="dct1" class="prev_white active">1 PPT及视频资料</span>
+</div>
+<div style="height:300px">PPT 课件区域</div>
+
+<div id="job1" class="ans-attach-ct" data-jobid="j1">
+  <span class="ans-job-icon" title="任务点未完成">任务点</span>
+  <iframe id="f1" style="width:320px;height:180px"></iframe>
+</div>
+
+<div id="job2" class="ans-attach-ct" data-jobid="j2">
+  <span class="ans-job-icon" title="任务点未完成">任务点</span>
+  <div>当前视频不可加速，请原速观看</div>
+  <iframe id="f2" style="width:320px;height:180px"></iframe>
+</div>
+
+<div id="job3" class="ans-attach-ct" data-jobid="j3">
+  <span class="ans-job-icon" title="任务点未完成">任务点</span>
+  <iframe id="f3" style="width:320px;height:180px"></iframe>
+</div>
+
+<button id="prevNextFocusNext" onclick="window.nextClicks++">下一节</button>
+
+<script>
+window.nextClicks = 0;
+document.querySelectorAll('#coursetree .posCatalog_select').forEach(function (node, idx) {
+    node.onclick = function () {
+        if (idx === 1) window.nextClicks++;
+    };
+});
+function setupVideoFrame(frameId) {
+    var f = document.getElementById(frameId);
+    var doc = f.contentDocument;
+    doc.open();
+    doc.write('<!doctype html><video id="v" style="width:300px;height:150px"></video>');
+    doc.close();
+    var v = doc.getElementById('v');
+    v.__mockPaused = true;
+    v.__mockEnded = false;
+    v.__mockTime = 0;
+    v.__mockDur = 60;
+    v.playCalls = 0;
+    Object.defineProperty(v, 'paused', { get: function () { return v.__mockPaused; } });
+    Object.defineProperty(v, 'ended', { get: function () { return v.__mockEnded; } });
+    Object.defineProperty(v, 'currentTime', {
+        get: function () { return v.__mockTime; },
+        set: function (val) { v.__mockTime = val; }
+    });
+    Object.defineProperty(v, 'duration', { get: function () { return v.__mockDur; } });
+    v.play = function () {
+        v.playCalls++;
+        v.__mockPaused = false;
+        return Promise.resolve();
+    };
+    v.pause = function () {
+        v.__mockPaused = true;
+    };
+}
+setupVideoFrame('f1');
+setupVideoFrame('f2');
+setupVideoFrame('f3');
+window.finishJob = function (jobId) {
+    var el = document.getElementById(jobId);
+    el.classList.add('ans-job-finished');
+    var icon = el.querySelector('.ans-job-icon');
+    if (icon) icon.setAttribute('title', '任务点已完成');
+};
+</script>
